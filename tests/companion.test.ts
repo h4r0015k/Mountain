@@ -85,10 +85,13 @@ describe("Mountain Companion Bridge - Domain & Credential Matching", () => {
       expect(matchesDomainOrTitle("", "Dev-to", targetDomain)).toBe(true);
     });
 
-    it("rejects non-matching credentials", () => {
+    it("rejects non-matching credentials and short generic titles without URL", () => {
       expect(matchesDomainOrTitle("https://google.com", "Google Account", targetDomain)).toBe(false);
       expect(matchesDomainOrTitle("https://github.com", "GitHub", targetDomain)).toBe(false);
       expect(matchesDomainOrTitle("", "AWS Console", targetDomain)).toBe(false);
+      expect(matchesDomainOrTitle("", "to", targetDomain)).toBe(false);
+      expect(matchesDomainOrTitle("", "de", targetDomain)).toBe(false);
+      expect(matchesDomainOrTitle("", "My Developer Notes", targetDomain)).toBe(false);
     });
 
     it("strictly isolates sibling subdomains and prevents cross-service credential leakage", () => {

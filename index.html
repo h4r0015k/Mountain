@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://icons.duckduckgo.com; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com ws://localhost:27182; font-src 'self'; object-src 'none'; base-uri 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com; connect-src 'self' https://www.googleapis.com ws://localhost:27182 ws://127.0.0.1:27182; font-src 'self'; object-src 'none'; base-uri 'self';" />
 
     <!-- Favicon & Icons -->
     <link rel="icon" type="image/svg+xml" href="./mountain.svg" />
@@ -87,7 +87,7 @@
             "Deterministic 12-word BIP-39 master recovery key",
             "AES-256-GCM authenticated encryption with unique 12-byte IVs",
             "PBKDF2-HMAC-SHA256 derivation (600,000 iterations for root, 100,000 for PIN envelope)",
-            "Optional Google Drive appDataFolder backup via client-side OAuth 2.0 PKCE",
+            "Optional Google Drive appDataFolder backup via direct REST API",
             "Model Context Protocol (MCP) local developer agent bridge",
             "Manifest V3 companion browser extension for autofill",
             "Client-side vault import from Bitwarden, 1Password, Chrome, Apple Passwords, LastPass",
@@ -119,7 +119,7 @@
               "name": "Can I sync passwords across multiple devices?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. Mountain supports user-owned cloud backups directly to your personal Google Drive appDataFolder via client-side OAuth 2.0 PKCE. Only encrypted ciphertext is uploaded, and no company servers have access."
+                "text": "Yes. Mountain supports user-owned cloud backups directly to your personal Google Drive appDataFolder via client-side REST API requests. Only encrypted ciphertext is uploaded, and no company servers have access."
               }
             },
             {
@@ -127,7 +127,7 @@
               "name": "Is Mountain free and open-source?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, Mountain is 100% free and open-source under the MIT license with zero analytics, tracking scripts, or telemetry."
+                "text": "Yes, Mountain is 100% free and open-source under the ISC license with zero analytics, tracking scripts, or telemetry."
               }
             }
           ]
@@ -236,7 +236,7 @@
             <li><strong>Client-Side Authenticated Encryption:</strong> AES-256-GCM with unique 12-byte IVs per credential entry.</li>
             <li><strong>Key Derivation:</strong> PBKDF2-HMAC-SHA256 with 600,000 iterations for master keys and 100,000 for local PIN envelopes.</li>
             <li><strong>Local Vault Storage:</strong> Persisted in browser IndexedDB with an integrity check canary. Zero external databases.</li>
-            <li><strong>User-Owned Sync:</strong> Optional direct client-side backup to your personal Google Drive (appDataFolder) via OAuth 2.0 PKCE.</li>
+            <li><strong>User-Owned Sync:</strong> Optional direct client-side backup to your personal Google Drive (appDataFolder) via REST API.</li>
             <li><strong>Local Agent Bridge (MCP):</strong> Model Context Protocol bridge on 127.0.0.1 for local developer tools (Claude Desktop, Cursor).</li>
             <li><strong>Client-Side Vault Migration:</strong> One-click import from Bitwarden, 1Password, Chrome, Apple Passwords, and LastPass.</li>
           </ul>

@@ -4,6 +4,7 @@ import { base64ToBytes } from '../crypto/base64.js';
 import { decryptVaultRecord } from '../crypto/vault.js';
 import { VaultSnapshot } from '../models/vault.js';
 import { verifyVaultKey } from '../backup/index.js';
+import { validateMnemonic } from '../crypto/mnemonic.js';
 import { Lock, AlertTriangle, ArrowRight, Loader2, Home } from 'lucide-react';
 
 interface Props {
@@ -41,19 +42,24 @@ export const VaultUnlock: React.FC<Props> = ({
       const saltBytes = base64ToBytes(snapshot.salt);
 
       // Strategy 1: Attempt direct derivation (e.g. 12 words or master passphrase)
-      try {
-        const keyBundle = await deriveVaultKey(
-          cleanSecret,
-          saltBytes,
-          snapshot.kdfIterations || 600000
-        );
+      // If an empty legacy snapshot lacks both authCheck and items, require a valid BIP-39 mnemonic
+      // so arbitrary passphrases cannot unlock it and overwrite authCheck.
+      const isEmptyUnverified = !snapshot.authCheck && snapshot.items.length === 0;
+      if (!isEmptyUnverified || validateMnemonic(cleanSecret)) {
+        try {
+          const keyBundle = await deriveVaultKey(
+            cleanSecret,
+            saltBytes,
+            snapshot.kdfIterations || 600000
+          );
 
-        const isValid = await verifyVaultKey(keyBundle.key, snapshot);
-        if (isValid) {
-          onUnlocked(keyBundle.key, cleanSecret);
-          return;
-        }
-      } catch {}
+          const isValid = await verifyVaultKey(keyBundle.key, snapshot);
+          if (isValid) {
+            onUnlocked(keyBundle.key, cleanSecret);
+            return;
+          }
+        } catch {}
+      }
 
       // Strategy 2: If quickUnlock envelope exists, attempt PIN unlock
       if (snapshot.quickUnlock) {

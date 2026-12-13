@@ -70,23 +70,21 @@ export function matchesDomainOrTitle(itemUrl: string, itemTitle: string, targetD
   // 1. Exact title match with clean target or target root
   if (titleLower && (titleLower === cleanTarget || titleLower === targetRoot)) return true;
 
-  // 2. Title contains target domain or target root (e.g. Title "Dev.to Account" or "DEV Community", targetRoot "dev")
+  // 2. Title contains full target domain, or target root (>= 3 chars) as a distinct word/token
   if (cleanTarget && titleLower.includes(cleanTarget)) return true;
-  if (targetRoot && targetRoot.length >= 2 && titleLower.includes(targetRoot)) return true;
-
-  // 3. Target domain contains title (e.g. target "dev.to" contains title "dev" or "dev.to")
-  if (titleLower.length >= 2 && cleanTarget.includes(titleLower)) return true;
-
-  // 4. Punctuation-stripped comparison (e.g. title "dev to" or "devto" vs target "dev.to")
-  const strippedTarget = cleanTarget.replace(/[^a-z0-9]/g, '');
-  const strippedTitle = titleLower.replace(/[^a-z0-9]/g, '');
-  if (strippedTitle && strippedTarget) {
-    if (strippedTitle === strippedTarget) return true;
-    if (strippedTitle.length >= 3 && strippedTarget.includes(strippedTitle)) return true;
-    if (strippedTarget.length >= 3 && strippedTitle.includes(strippedTarget)) return true;
+  if (targetRoot && targetRoot.length >= 3) {
+    const titleTokens = titleLower.split(/[^a-z0-9]+/).filter(Boolean);
+    if (titleTokens.includes(targetRoot)) return true;
   }
 
-  // 5. If title itself looks like a domain that matches target
+  // 3. Punctuation-stripped exact match (e.g. title "dev to" or "devto" vs target "dev.to")
+  const strippedTarget = cleanTarget.replace(/[^a-z0-9]/g, '');
+  const strippedTitle = titleLower.replace(/[^a-z0-9]/g, '');
+  if (strippedTitle && strippedTarget && strippedTitle === strippedTarget) {
+    return true;
+  }
+
+  // 4. If title itself looks like a domain that matches target
   if (titleLower.includes('.')) {
     const titleAsDomain = normalizeDomain(titleLower);
     if (titleAsDomain === cleanTarget || titleAsDomain.endsWith(`.${cleanTarget}`) || cleanTarget.endsWith(`.${titleAsDomain}`)) {
@@ -249,16 +247,14 @@ export function useCompanionBridge(arg: DecryptedRecord[] | CompanionBridgeOptio
     broadcastStatus();
 
     const handleMessage = async (event: MessageEvent) => {
-      // Security: Accept messages originating from this tab window
+      // Security: Only accept messages from the paired extension content script in this tab
       if (event.source !== window) {
         return;
       }
       if (event.origin && event.origin !== window.location.origin && event.origin !== 'null') {
         return;
       }
-      const isExtension = event.data?.source === 'MOUNTAIN_EXTENSION_CONTENT_SCRIPT';
-      const isMcp = event.data?.source === 'MOUNTAIN_MCP_BRIDGE';
-      if (!event.data || (!isExtension && !isMcp)) {
+      if (!event.data || event.data.source !== 'MOUNTAIN_EXTENSION_CONTENT_SCRIPT') {
         return;
       }
 
@@ -452,8 +448,8 @@ export function useCompanionBridge(arg: DecryptedRecord[] | CompanionBridgeOptio
         }
 
         case 'GET_ALL_ITEMS': {
-          // MCP tool: list_domains — returns titles and domains only (NO passwords)
-          if (isExtension && (!sessionTokenRef.current || token !== sessionTokenRef.current)) {
+          // Requires an authenticated paired session token
+          if (!sessionTokenRef.current || token !== sessionTokenRef.current) {
             window.postMessage(
               {
                 source: 'MOUNTAIN_SPA',
@@ -507,8 +503,8 @@ export function useCompanionBridge(arg: DecryptedRecord[] | CompanionBridgeOptio
         }
 
         case 'GET_CREDENTIAL': {
-          // MCP tool: get_credential — returns username + password for ONE matched domain
-          if (isExtension && (!sessionTokenRef.current || token !== sessionTokenRef.current)) {
+          // Requires an authenticated paired session token
+          if (!sessionTokenRef.current || token !== sessionTokenRef.current) {
             window.postMessage(
               {
                 source: 'MOUNTAIN_SPA',

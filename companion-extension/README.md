@@ -15,10 +15,7 @@ It bridges directly to your unlocked Mountain SPA tab (`http://localhost:5173`),
 1. Open `chrome://extensions`.
 2. Toggle **Developer mode** on (top-right).
 3. Click **Load unpacked** (top-left).
-4. Select the `companion-extension` directory:
-   ```
-   /home/turbo/tmp/cb/Mountain/companion-extension
-   ```
+4. Select the `companion-extension` directory inside your cloned `Mountain` repository.
 
 ---
 

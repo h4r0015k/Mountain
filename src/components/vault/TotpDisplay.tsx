@@ -31,7 +31,7 @@ export const TotpDisplay: React.FC<{
       onClick={() => onCopy && code && onCopy(code)}
       className={`group relative flex items-center justify-between p-3 sm:p-3.5 rounded-xl border transition-all duration-150 cursor-pointer select-none ${
         copied
-          ? 'bg-emerald-950/20 border-emerald-500/50 shadow-xs'
+          ? 'bg-emerald-950/20 border-emerald-500/50 shadow-sm'
           : 'bg-zinc-950 hover:bg-zinc-900/70 border-zinc-800 hover:border-zinc-700'
       }`}
       title={onCopy && code ? 'Click anywhere to copy verification code' : undefined}
@@ -91,7 +91,7 @@ export const TotpDisplay: React.FC<{
             }}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition focus-ring ${
               copied
-                ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 shadow-xs'
+                ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 shadow-sm'
                 : 'bg-zinc-900 group-hover:bg-zinc-800 border-zinc-800 text-zinc-400 group-hover:text-zinc-200'
             }`}
             title="Copy verification code"

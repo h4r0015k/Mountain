@@ -124,7 +124,7 @@ export const FaviconBadge: React.FC<{
   if (!allowExternalFetch || !domain || imgFailed) {
     return (
       <div
-        className={`${sizeDimensions} ${theme.bg} ${theme.border} ${theme.text} border font-semibold flex items-center justify-center font-mono select-none shrink-0 shadow-xs tracking-wide ${className}`}
+        className={`${sizeDimensions} ${theme.bg} ${theme.border} ${theme.text} border font-semibold flex items-center justify-center font-mono select-none shrink-0 shadow-sm tracking-wide ${className}`}
       >
         <span>{monogram}</span>
       </div>

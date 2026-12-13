@@ -12,5 +12,5 @@
 - Key Derivation: PBKDF2-HMAC-SHA256 (600,000 iterations for root identity, 100,000 for local PIN envelope).
 - Master Identity: Deterministic 12-word BIP-39 mnemonic phrase.
 - Vault Storage: Browser IndexedDB with integrity check canary. Zero external company database dependencies.
-- Cloud Backup: Optional direct REST API sync to personal Google Drive (appDataFolder) via client-side OAuth 2.0 PKCE.
+- Cloud Backup: Optional direct Drive v3 REST API sync to personal Google Drive (appDataFolder).
 - Local Agent Bridge: Model Context Protocol (MCP) HTTP/SSE bridge bound to 127.0.0.1 with 128-bit Bearer token authentication.

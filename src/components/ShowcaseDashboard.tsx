@@ -1,19 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
-  Shield,
   Lock,
   ExternalLink,
-  Cpu,
   ArrowRight,
   HardDrive,
-  CheckCircle2,
   Zap,
   Terminal,
-  CloudOff,
   Layers,
   KeyRound,
-  FileCheck2,
-  HelpCircle,
   Smartphone,
   RefreshCw,
   FolderLock,
@@ -22,36 +16,15 @@ import {
   Puzzle,
   Download,
   Sparkles,
-  MousePointerClick,
   ShieldCheck,
   FileSpreadsheet,
   Repeat,
   Globe,
   Check,
-  Bot,
-  Code2,
 } from 'lucide-react';
+import { MountainIcon } from './MountainIcon.js';
 
-
-
-export const MountainIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 32 32"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {/* Ridge line for mountain depth */}
-    <path d="M12 5 L12 17.5" opacity="0.45" />
-    {/* Secondary Peak (Right) */}
-    <path d="M16.5 13.5 L21 8.5 L29 25 H22" />
-    {/* Main Mountain with Keyhole Cutout Base */}
-    <path d="M10.2 25 H3 L12 5 L22 25 H13.8 L13.2 21.2 A 1.8 1.8 0 1 0 10.8 21.2 L10.2 25 Z" />
-  </svg>
-);
+export { MountainIcon };
 
 interface Props {
   hasExistingVault: boolean;
@@ -242,7 +215,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
       {/* Hero Section (Product / Layman Focus) */}
       <section className="py-20 sm:py-28 px-4 sm:px-6 border-b border-zinc-800/80 relative overflow-hidden">
         {/* Soft Ambient Breathing Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[300px] bg-gradient-to-tr from-zinc-800/20 via-zinc-700/10 to-transparent rounded-full blur-[90px] pointer-events-none -z-10 animate-pulse-slow" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[300px] bg-gradient-to-tr from-zinc-800/20 via-zinc-700/10 to-transparent rounded-full blur-[90px] pointer-events-none -z-10 animate-pulse" />
 
         <div className="max-w-4xl mx-auto">
           {/* Status Badge */}
@@ -277,7 +250,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
           </div>
 
           {/* Product Pillars Dock */}
-          <div className="mt-14 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 shadow-2xl backdrop-blur-md overflow-hidden animate-fade-in-delayed-3">
+          <div className="mt-14 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 shadow-2xl backdrop-blur-md overflow-hidden animate-fade-in">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 divide-zinc-800/70">
               {/* Pillar 1: Privacy */}
               <div className="group p-4 sm:p-5 hover:bg-zinc-900/40 transition-colors duration-150 flex flex-col justify-between border-r border-zinc-800/70">
@@ -385,7 +358,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
           </div>
 
           {/* Interactive Agent Terminal Simulation */}
-          <div className="mb-10 rounded-2xl border border-zinc-800 bg-zinc-900/40 shadow-2xl overflow-hidden backdrop-blur-xs">
+          <div className="mb-10 rounded-2xl border border-zinc-800 bg-zinc-900/40 shadow-2xl overflow-hidden backdrop-blur-sm">
             {/* Terminal Header Bar */}
             <div className="px-4 py-3 bg-zinc-950/80 border-b border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -463,7 +436,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
           </div>
 
           {/* Client Configuration Card */}
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 shadow-xl overflow-hidden backdrop-blur-xs">
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 shadow-xl overflow-hidden backdrop-blur-sm">
             {/* Header with tool tabs */}
             <div className="px-4 py-3 bg-zinc-950/80 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -476,7 +449,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
                   onClick={() => setMcpClientTab('claude_desktop')}
                   className={`px-2.5 py-1 rounded-md transition-all font-medium ${
                     mcpClientTab === 'claude_desktop'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -487,7 +460,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
                   onClick={() => setMcpClientTab('claude_code')}
                   className={`px-2.5 py-1 rounded-md transition-all font-medium ${
                     mcpClientTab === 'claude_code'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -498,7 +471,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
                   onClick={() => setMcpClientTab('cursor')}
                   className={`px-2.5 py-1 rounded-md transition-all font-medium ${
                     mcpClientTab === 'cursor'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -524,7 +497,7 @@ export const ShowcaseDashboard: React.FC<Props> = ({
               {/* Step 2 */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-300">Step 2 — Connect in Mountain (Settings → Companion) and add config</span>
+                  <span className="font-medium text-zinc-300">Step 2 — Connect in Mountain (Settings → Extension) and add config</span>
                   <span className="text-[11px] text-zinc-500">Bearer Token Auth</span>
                 </div>
 
@@ -601,7 +574,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
           </div>
 
           {/* Interactive Simulation Window */}
-          <div className="mb-10 rounded-2xl border border-zinc-800 bg-zinc-900/40 shadow-2xl overflow-hidden backdrop-blur-xs">
+          <div className="mb-10 rounded-2xl border border-zinc-800 bg-zinc-900/40 shadow-2xl overflow-hidden backdrop-blur-sm">
             {/* Interactive Mode Selector Header */}
             <div className="px-4 py-3 bg-zinc-950/80 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -613,7 +586,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                 <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400">
                   <Lock className="w-3 h-3 text-emerald-400" />
                   <span>https://dashboard.stripe.com/login</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700/60">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700/60">
                     Host Isolated
                   </span>
                 </div>
@@ -626,7 +599,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   onClick={() => setCompanionDemoTab('cycle')}
                   className={`px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 ${
                     companionDemoTab === 'cycle'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -638,7 +611,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   onClick={() => setCompanionDemoTab('capture')}
                   className={`px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 ${
                     companionDemoTab === 'capture'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -650,7 +623,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   onClick={() => setCompanionDemoTab('generate')}
                   className={`px-3 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 ${
                     companionDemoTab === 'generate'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -661,7 +634,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
             </div>
 
             {/* Viewport Content */}
-            <div className="p-6 sm:p-8 relative min-h-[320px] flex items-center justify-center bg-radial from-zinc-900/30 to-zinc-950/80">
+            <div className="p-6 sm:p-8 relative min-h-[320px] flex items-center justify-center bg-gradient-to-b from-zinc-900/30 to-zinc-950/80">
               {/* TAB 1: Multi-Account Cycling */}
               {companionDemoTab === 'cycle' && (
                 <div className="w-full max-w-lg space-y-4 animate-fade-in">
@@ -674,7 +647,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                       <div className="min-w-0">
                         <div className="font-semibold text-zinc-100 flex items-center gap-2">
                           <span>Autofilled credential</span>
-                          <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
                             {DEMO_LOGINS[cycleIndex].label}
                           </span>
                         </div>
@@ -689,7 +662,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                       onClick={handleNextCycle}
                       className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-mono flex items-center gap-1.5 transition active:scale-95 shrink-0"
                     >
-                      <kbd className="px-1 py-0.2 rounded bg-zinc-900 border border-zinc-700 text-[10px] text-zinc-300">
+                      <kbd className="px-1 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-[10px] text-zinc-300">
                         ⌘⇧L
                       </kbd>
                       <span>Cycle Next</span>
@@ -707,7 +680,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                       <label className="text-[11px] font-mono text-zinc-400">Email Address</label>
                       <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-100 flex items-center justify-between">
                         <span>{DEMO_LOGINS[cycleIndex].username}</span>
-                        <span className="text-[10px] font-sans px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400">
+                        <span className="text-[10px] font-sans px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
                           auto-filled
                         </span>
                       </div>
@@ -763,7 +736,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                           <button
                             type="button"
                             onClick={() => setCapturedSaved(true)}
-                            className="flex-1 py-2 px-3 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs text-center transition active:scale-98 shadow-sm flex items-center justify-center gap-1.5"
+                            className="flex-1 py-2 px-3 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs text-center transition active:scale-[0.98] shadow-sm flex items-center justify-center gap-1.5"
                           >
                             <ShieldCheck className="w-3.5 h-3.5 text-zinc-950" />
                             <span>Save to Local Vault</span>
@@ -828,7 +801,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                       <button
                         type="button"
                         onClick={handleGenerateNew}
-                        className="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-medium transition active:scale-98 flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-medium transition active:scale-[0.98] flex items-center justify-center gap-1.5"
                       >
                         <RefreshCw className="w-3.5 h-3.5 text-zinc-300" />
                         <span>{hasCopiedGen ? 'Copied & Replaced!' : 'Generate Another Secret'}</span>
@@ -981,7 +954,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   <span className="text-xs font-semibold text-zinc-200">Unpack the Archive</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed pl-7">
-                  Download the <code className="text-zinc-300 font-mono text-[11px]">mountain-companion.zip</code> file and extract it to a persistent local folder.
+                  Download the <code className="text-zinc-300 font-mono text-[11px]">mountain-companion-extension-v1.2.0.zip</code> file and extract it to a persistent local folder.
                 </p>
               </div>
 
@@ -994,7 +967,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   <span className="text-xs font-semibold text-zinc-200">Load in Browser</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed pl-7">
-                  Open <code className="text-zinc-300 font-mono bg-zinc-800/80 px-1 py-0.2 rounded text-[11px]">chrome://extensions</code>, turn on <strong>Developer mode</strong>, and click <strong>Load unpacked</strong>.
+                  Open <code className="text-zinc-300 font-mono bg-zinc-800/80 px-1 py-0.5 rounded text-[11px]">chrome://extensions</code>, turn on <strong>Developer mode</strong>, and click <strong>Load unpacked</strong>.
                 </p>
               </div>
 
@@ -1007,7 +980,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   <span className="text-xs font-semibold text-zinc-200">Pair with Mountain</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed pl-7">
-                  In Mountain, navigate to <strong>Settings &rarr; Companion Extension</strong> and click <strong>Pair</strong> to establish a local cryptographic session.
+                  In Mountain, navigate to <strong>Settings &rarr; Extension</strong> and enter the 6-digit pairing code in the extension popup.
                 </p>
               </div>
             </div>
@@ -1067,7 +1040,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
               </div>
               <h3 className="text-sm font-semibold text-white mb-1.5">Encrypted Cloud Sync & Export</h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Export encrypted .json backup snapshots directly to disk, or sync to your personal Google Drive appDataFolder via OAuth 2.0 PKCE with client-side AEAD encryption.
+                Export encrypted .json backup snapshots directly to disk, or sync to your personal Google Drive appDataFolder via direct Drive v3 REST API with client-side AEAD encryption.
               </p>
             </div>
 
@@ -1207,11 +1180,11 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <span className="text-xs font-semibold text-white">Private Cloud Sync</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700/60 shrink-0">
-                    OAuth 2.0 PKCE
+                    Drive v3 REST
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Direct communication with Google OAuth 2.0 PKCE endpoints without intermediary servers. Encrypted snapshots are written to the sandboxed Google Drive <code className="text-zinc-300 font-mono text-[11px]">appDataFolder</code>. Because encryption occurs client-side prior to transit, Google and network observers see only opaque ciphertext.
+                  Direct client-side communication with Google Drive v3 API endpoints without intermediary servers. Encrypted snapshots are written to the sandboxed Google Drive <code className="text-zinc-300 font-mono text-[11px]">appDataFolder</code>. Because encryption occurs client-side prior to transit, Google and network observers see only opaque ciphertext.
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-800/60 font-mono text-[10px] text-zinc-500 flex items-center justify-between">

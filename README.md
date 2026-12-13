@@ -17,7 +17,7 @@ Most password managers store your encrypted vault on corporate cloud servers. Mo
 1. **Local-First Architecture:** Runs entirely as an origin-isolated Single Page Application (SPA) in your browser. All data is persisted locally in your browser's IndexedDB.
 2. **Deterministic Master Identity (BIP-39):** Uses a standardized 12-word recovery phrase as the permanent root master key—eliminating weak or forgotten master passwords.
 3. **Quick-Unlock PIN:** An optional local daily PIN unlocks a protected client envelope without exposing or re-entering your 12 recovery words on daily devices.
-4. **User-Owned Backups:** Export encrypted `.json` backup files directly, or optionally sync snapshots to your personal Google Drive (`appDataFolder`) using client-side OAuth 2.0 PKCE. No intermediary servers ever touch your ciphertext.
+4. **User-Owned Backups:** Export encrypted `.json` backup files directly, or optionally sync snapshots to your personal Google Drive (`appDataFolder`) using the Google Drive v3 REST API directly from your browser. No intermediary servers ever touch your ciphertext.
 5. **Zero Data Leakage:** Built-in offline favicon mode, customizable inactivity auto-lock (1m–60m), 30-second clipboard wipe, and zero analytics or telemetry scripts.
 6. **Browser Companion Extension:** Manifest V3 extension with secure postMessage handshake (`window.location.origin` validation) for seamless autofill and credential capture.
 7. **Client-Side Vault Migration:** Import passwords directly from Bitwarden, 1Password, Google Chrome, Apple Passwords, or LastPass CSV/JSON exports with duplicate detection and zero network transmission.
@@ -54,7 +54,7 @@ When developing or running local AI coding tools (Claude Desktop, Cursor, test s
 npm run mcp
 # or directly: node mountain-mcp/index.js
 
-# 2. In Mountain: Settings → Companion → click Connect and copy your Bearer Token
+# 2. In Mountain: Settings → Extension → click Connect and copy your Bearer Token
 
 # 3. Add to claude_desktop_config.json:
 {

@@ -24,7 +24,7 @@ import { WebSocketServer } from 'ws';
 const PORT = 27182;
 const HOST = 'localhost';
 const SERVER_NAME = 'mountain-mcp';
-const SERVER_VERSION = '1.2.0';
+const SERVER_VERSION = '1.2.1';
 const MCP_PROTOCOL_VERSION = '2024-11-05';
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {

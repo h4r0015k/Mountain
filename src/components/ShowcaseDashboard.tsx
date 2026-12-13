@@ -921,7 +921,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
 
               <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
                 <a
-                  href="https://github.com/h4r0015k/Mountain/releases/download/v1.2.0/mountain-companion-extension-v1.2.0.zip"
+                  href="https://github.com/h4r0015k/Mountain/releases/download/v1.2.1/mountain-companion-extension-v1.2.1.zip"
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs transition-all active:scale-[0.98] shadow-sm"
@@ -954,7 +954,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
                   <span className="text-xs font-semibold text-zinc-200">Unpack the Archive</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed pl-7">
-                  Download the <code className="text-zinc-300 font-mono text-[11px]">mountain-companion-extension-v1.2.0.zip</code> file and extract it to a persistent local folder.
+                  Download the <code className="text-zinc-300 font-mono text-[11px]">mountain-companion-extension-v1.2.1.zip</code> file and extract it to a persistent local folder.
                 </p>
               </div>
 
@@ -1284,7 +1284,7 @@ claude mcp add mountain "http://127.0.0.1:27182/sse?token=mntn_your_bearer_token
           </div>
 
           <div className="pt-6 border-t border-zinc-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-zinc-500 font-mono text-[11px]">
-            <div>Mountain v1.2.0 • Free & Open Source under ISC License</div>
+            <div>Mountain v1.2.1 • Free & Open Source under ISC License</div>
             <div>PBKDF2-HMAC-SHA256 • AES-256-GCM • BIP-39</div>
           </div>
         </div>

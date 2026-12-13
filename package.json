@@ -1,6 +1,6 @@
 {
   "name": "mountain",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A free, local-first open source password manager.",
   "type": "module",
   "main": "dist/index.js",

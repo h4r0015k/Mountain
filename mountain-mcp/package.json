@@ -1,6 +1,6 @@
 {
   "name": "mountain-mcp",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "MCP bridge server for Mountain password manager — exposes vault credentials to developer tools and clients via Model Context Protocol",
   "type": "module",
   "bin": {

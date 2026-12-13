@@ -730,7 +730,7 @@ export const VaultDashboard: React.FC<Props> = ({
 
               <div className="mt-auto p-3">
                 <div className="p-2.5 rounded-xl bg-zinc-900/40 border border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                  <span className="text-[11px] font-mono text-zinc-400">v1.2.0</span>
+                  <span className="text-[11px] font-mono text-zinc-400">v1.2.1</span>
                   <span className="text-[11px] font-mono text-zinc-400">Auto-lock {timeoutMinutes}m</span>
                 </div>
               </div>

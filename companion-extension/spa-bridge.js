@@ -145,16 +145,15 @@
   const pathname = window.location.pathname.toLowerCase();
   const hostname = window.location.hostname.toLowerCase();
   const port = window.location.port;
+  const titleLower = document.title.toLowerCase().trim();
   const isLikelyMountain =
     !pathname.includes('test-page') &&
     !pathname.includes('/companion-extension/') &&
-    (hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('github.io') ||
-      port === '5173' ||
-      port === '4173' ||
-      pathname.includes('/mountain') ||
-      document.title.toLowerCase().includes('mountain'));
+    ((hostname === 'nikhilsahani.com' && pathname.startsWith('/mountain')) ||
+      (hostname.endsWith('github.io') && pathname.startsWith('/mountain')) ||
+      ((hostname === 'localhost' || hostname === '127.0.0.1') && (port === '5173' || port === '4173')) ||
+      titleLower.startsWith('mountain —') ||
+      titleLower === 'mountain');
 
   if (isLikelyMountain) {
     // Send probe after slight delay to ensure React listeners are bound

@@ -27,15 +27,6 @@ async function getStoredToken() {
       }
     }
   } catch {}
-  try {
-    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      const data = await chrome.storage.local.get(['mountain_session_token']);
-      if (data && data.mountain_session_token) {
-        activeSessionToken = data.mountain_session_token;
-        return activeSessionToken;
-      }
-    }
-  } catch {}
   return null;
 }
 
@@ -47,15 +38,6 @@ async function setStoredToken(token) {
         await chrome.storage.session.set({ mountain_session_token: token });
       } else {
         await chrome.storage.session.remove(['mountain_session_token']);
-      }
-    }
-  } catch {}
-  try {
-    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      if (token) {
-        await chrome.storage.local.set({ mountain_session_token: token });
-      } else {
-        await chrome.storage.local.remove(['mountain_session_token']);
       }
     }
   } catch {}
@@ -183,19 +165,21 @@ function isCandidateMountainTab(tab) {
     return false;
   }
 
-  // Exact dev server ports or localhost or GitHub pages
-  const isDevHost =
-    url.includes('localhost') ||
-    url.includes('127.0.0.1') ||
-    url.includes('0.0.0.0') ||
-    url.includes('github.io/mountain');
+  // Official Mountain app hosts or local dev servers
+  const isOfficialOrDevHost =
+    url.includes('nikhilsahani.com/mountain') ||
+    url.includes('github.io/mountain') ||
+    url.includes('localhost:5173') ||
+    url.includes('localhost:4173') ||
+    url.includes('127.0.0.1:5173') ||
+    url.includes('127.0.0.1:4173');
 
-  if (isDevHost) {
+  if (isOfficialOrDevHost) {
     return true;
   }
 
-  // Official Mountain app title prefix or keyword
-  if (title.startsWith('mountain —') || title.startsWith('mountain -') || title === 'mountain' || title.includes('mountain')) {
+  // Exact Mountain app title prefix (never generic substring match)
+  if (title.startsWith('mountain —') || title.startsWith('mountain -') || title === 'mountain') {
     return true;
   }
 
@@ -208,38 +192,39 @@ async function findMountainTab() {
 
   const tabs = await chrome.tabs.query({});
 
-  // 1. Highest priority: Tab with Mountain title and dev server/local port or github.io
+  // 1. Highest priority: Official hosted URL or local dev server with Mountain title
   for (const tab of tabs) {
     if (!isCandidateMountainTab(tab)) continue;
     const title = (tab.title || '').toLowerCase().trim();
     const url = (tab.url || tab.pendingUrl || '').toLowerCase();
-    if (title.includes('mountain') && (url.includes(':5173') || url.includes('localhost') || url.includes('127.0.0.1') || url.includes('github.io/mountain'))) {
+    if (
+      title.startsWith('mountain') &&
+      (url.includes('nikhilsahani.com/mountain') ||
+        url.includes('github.io/mountain') ||
+        url.includes(':5173') ||
+        url.includes(':4173'))
+    ) {
       await setStoredSpaTabId(tab.id);
       return tab.id;
     }
   }
 
-  // 2. Second priority: Any tab with Mountain in the title
-  for (const tab of tabs) {
-    if (!isCandidateMountainTab(tab)) continue;
-    const title = (tab.title || '').toLowerCase().trim();
-    if (title.includes('mountain')) {
-      await setStoredSpaTabId(tab.id);
-      return tab.id;
-    }
-  }
-
-  // 3. Third priority: Specific dev port 5173 or 4173
+  // 2. Second priority: Official hosted URL or dev port 5173/4173
   for (const tab of tabs) {
     if (!isCandidateMountainTab(tab)) continue;
     const url = (tab.url || tab.pendingUrl || '').toLowerCase();
-    if (url.includes(':5173') || url.includes(':4173')) {
+    if (
+      url.includes('nikhilsahani.com/mountain') ||
+      url.includes('github.io/mountain') ||
+      url.includes(':5173') ||
+      url.includes(':4173')
+    ) {
       await setStoredSpaTabId(tab.id);
       return tab.id;
     }
   }
 
-  // 4. Generic loopback or dev server
+  // 3. Exact Mountain title match
   for (const tab of tabs) {
     if (!isCandidateMountainTab(tab)) continue;
     await setStoredSpaTabId(tab.id);
@@ -375,7 +360,14 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if (existingTabId) {
       chrome.tabs.update(existingTabId, { active: true });
     } else {
-      chrome.tabs.create({ url: 'http://localhost:5173' });
+      let targetUrl = 'https://nikhilsahani.com/Mountain/';
+      try {
+        const stored = await chrome.storage.local.get('last_mountain_url');
+        if (stored && stored.last_mountain_url) {
+          targetUrl = stored.last_mountain_url;
+        }
+      } catch {}
+      chrome.tabs.create({ url: targetUrl });
     }
   }
 });
@@ -414,7 +406,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         await chrome.tabs.update(existingTabId, { active: true });
         sendResponse({ success: true, tabId: existingTabId });
       } else {
-        let targetUrl = 'http://localhost:5173';
+        let targetUrl = 'https://nikhilsahani.com/Mountain/';
         try {
           const stored = await chrome.storage.local.get('last_mountain_url');
           if (stored && stored.last_mountain_url) {

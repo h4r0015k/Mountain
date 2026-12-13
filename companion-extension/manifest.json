@@ -7,7 +7,8 @@
     "matches": [
       "http://localhost/*",
       "http://127.0.0.1/*",
-      "https://*.github.io/*"
+      "https://*.github.io/*",
+      "https://nikhilsahani.com/*"
     ]
   },
   "permissions": [

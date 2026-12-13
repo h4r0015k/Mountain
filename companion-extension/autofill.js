@@ -4,13 +4,18 @@
  */
 
 (() => {
-  // Skip execution on Mountain SPA dev / app tabs (allow test / demo pages)
-  const isTestPage = window.location.pathname.includes('test-page') || window.location.pathname.includes('demo');
+  // Skip execution on Mountain SPA tabs (allow test / demo pages)
+  const pathLower = window.location.pathname.toLowerCase();
+  const isTestPage = pathLower.includes('test-page') || pathLower.includes('demo');
   if (!isTestPage) {
-    const host = window.location.hostname;
+    const host = window.location.hostname.toLowerCase();
     const port = window.location.port;
+    const isOfficialMountainHost =
+      (host === 'nikhilsahani.com' || host.endsWith('.github.io')) &&
+      pathLower.startsWith('/mountain');
     if (
       ((host === 'localhost' || host === '127.0.0.1') && ['5173', '4173', '3000'].includes(port)) ||
+      isOfficialMountainHost ||
       document.title.toLowerCase().startsWith('mountain —')
     ) {
       return;
@@ -33,13 +38,19 @@
 
     const toast = document.createElement('div');
     toast.className = 'mountain-toast';
-    const iconColor = type === 'error' ? '#f43f5e' : '#10b981';
-    const iconSymbol = type === 'error' ? '⚠' : '✓';
 
-    toast.innerHTML = `
-      <span style="color:${iconColor};font-weight:bold;font-size:14px;">${iconSymbol}</span>
-      <span style="line-height:1.4;">${message}</span>
-    `;
+    const iconEl = document.createElement('span');
+    iconEl.style.color = type === 'error' ? '#f43f5e' : '#10b981';
+    iconEl.style.fontWeight = 'bold';
+    iconEl.style.fontSize = '14px';
+    iconEl.textContent = type === 'error' ? '⚠' : '✓';
+
+    const textEl = document.createElement('span');
+    textEl.style.lineHeight = '1.4';
+    textEl.textContent = String(message || '');
+
+    toast.appendChild(iconEl);
+    toast.appendChild(textEl);
     document.documentElement.appendChild(toast);
     setTimeout(() => toast.remove(), 2800);
   }
@@ -510,39 +521,48 @@
     // Save button click
     const saveBtn = shadow.querySelector('.btn-save');
     saveBtn.addEventListener('click', () => {
+      if (!isContextValid()) {
+        closePrompt();
+        showToast('Extension reloaded. Please refresh this page.', 'error');
+        return;
+      }
       saveBtn.textContent = 'Saving...';
       saveBtn.disabled = true;
 
-      chrome.runtime.sendMessage({
-        action: 'SAVE_LOGIN_CONFIRMED',
-        domain,
-        url: credential.url || window.location.href,
-        username,
-        password,
-        title: credential.title || domain,
-      }, (res) => {
-        if (res && res.success) {
-          saveBtn.textContent = '✓ Saved to Mountain!';
-          saveBtn.style.background = '#10b981';
-          saveBtn.style.color = '#ffffff';
-          setTimeout(() => closePrompt(), 1200);
-        } else {
-          saveBtn.textContent = 'Failed to save';
-          saveBtn.style.background = '#e11d48';
-          saveBtn.style.color = '#ffffff';
-          setTimeout(() => closePrompt(), 2000);
-        }
-      });
+      try {
+        chrome.runtime.sendMessage({
+          action: 'SAVE_LOGIN_CONFIRMED',
+          domain,
+          url: credential.url || window.location.href,
+          username,
+          password,
+          title: credential.title || domain,
+        }, (res) => {
+          if (chrome.runtime.lastError || !res || !res.success) {
+            saveBtn.textContent = 'Failed to save';
+            saveBtn.style.background = '#e11d48';
+            saveBtn.style.color = '#ffffff';
+            setTimeout(() => closePrompt(), 2000);
+          } else {
+            saveBtn.textContent = '✓ Saved to Mountain!';
+            saveBtn.style.background = '#10b981';
+            saveBtn.style.color = '#ffffff';
+            setTimeout(() => closePrompt(), 1200);
+          }
+        });
+      } catch {
+        closePrompt();
+      }
     });
 
     // Dismiss buttons
     shadow.querySelector('.btn-dismiss').addEventListener('click', () => {
-      chrome.runtime.sendMessage({ action: 'DISMISS_SAVE_LOGIN' }).catch(() => {});
+      try { if (isContextValid()) chrome.runtime.sendMessage({ action: 'DISMISS_SAVE_LOGIN' }).catch(() => {}); } catch {}
       closePrompt();
     });
 
     shadow.querySelector('.close-btn').addEventListener('click', () => {
-      chrome.runtime.sendMessage({ action: 'DISMISS_SAVE_LOGIN' }).catch(() => {});
+      try { if (isContextValid()) chrome.runtime.sendMessage({ action: 'DISMISS_SAVE_LOGIN' }).catch(() => {}); } catch {}
       closePrompt();
     });
 
@@ -633,32 +653,37 @@
       return;
     }
 
+    if (!isContextValid()) return;
+
     const pageDomain = window.location.hostname || (window.location.protocol === 'file:' ? 'local-test' : 'localhost');
 
-    chrome.runtime.sendMessage({
-      action: 'SUBMIT_CREDENTIALS',
-      domain: pageDomain,
-      url: window.location.href,
-      username: usernameVal,
-      password: passwordVal,
-    }, (res) => {
-      if (res && res.shouldPrompt) {
-        showSavePrompt({
-          domain: res.domain || pageDomain,
-          url: res.url || window.location.href,
-          username: res.username || usernameVal,
-          password: res.password || passwordVal,
-          isUpdate: !!res.isUpdate,
-          title: res.title,
-        });
-      } else if (res?.alreadySaved) {
-        showToast('Mountain: Credentials already up to date in vault ✓', 'success');
-      } else if (res?.reason === 'NOT_PAIRED_OR_NO_TAB') {
-        showToast('Mountain: Please open & pair vault to auto-save', 'error');
-      } else if (res?.reason === 'VAULT_LOCKED') {
-        showToast('Mountain: Unlock vault in Mountain tab to auto-save', 'error');
-      }
-    });
+    try {
+      chrome.runtime.sendMessage({
+        action: 'SUBMIT_CREDENTIALS',
+        domain: pageDomain,
+        url: window.location.href,
+        username: usernameVal,
+        password: passwordVal,
+      }, (res) => {
+        if (chrome.runtime.lastError) return;
+        if (res && res.shouldPrompt) {
+          showSavePrompt({
+            domain: res.domain || pageDomain,
+            url: res.url || window.location.href,
+            username: res.username || usernameVal,
+            password: res.password || passwordVal,
+            isUpdate: !!res.isUpdate,
+            title: res.title,
+          });
+        } else if (res?.alreadySaved) {
+          showToast('Mountain: Credentials already up to date in vault ✓', 'success');
+        } else if (res?.reason === 'NOT_PAIRED_OR_NO_TAB') {
+          showToast('Mountain: Please open & pair vault to auto-save', 'error');
+        } else if (res?.reason === 'VAULT_LOCKED') {
+          showToast('Mountain: Unlock vault in Mountain tab to auto-save', 'error');
+        }
+      });
+    } catch {}
   }
 
   // 1. Form Submit event
@@ -704,10 +729,14 @@
 
   // Check if this tab had a pending save (e.g. redirected after login form submission)
   setTimeout(() => {
-    chrome.runtime.sendMessage({ action: 'CHECK_PENDING_SAVE' }, (res) => {
-      if (res && res.hasPending && res.credential) {
-        showSavePrompt(res.credential);
-      }
-    });
+    if (!isContextValid()) return;
+    try {
+      chrome.runtime.sendMessage({ action: 'CHECK_PENDING_SAVE' }, (res) => {
+        if (chrome.runtime.lastError) return;
+        if (res && res.hasPending && res.credential) {
+          showSavePrompt(res.credential);
+        }
+      });
+    } catch {}
   }, 400);
 })();

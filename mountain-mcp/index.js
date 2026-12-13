@@ -37,7 +37,7 @@ Usage:
 
 Configuration:
   1. Start this bridge
-  2. Open Mountain -> Settings -> Companion -> Click Connect
+  2. Open Mountain -> Settings -> Extension -> Click Connect
   3. Add to claude_desktop_config.json:
      {
        "mcpServers": {
@@ -94,25 +94,10 @@ function isAuthorized(req, url) {
 // ─── HTTP + WebSocket Server ──────────────────────────────────────────────────
 
 const server = http.createServer((req, res) => {
+  // Reject cross-origin browser requests on MCP endpoints unless explicitly from Mountain local dev/prod origins
   const origin = req.headers['origin'];
-  const isAllowedOrigin =
-    !origin ||
-    origin.startsWith('http://localhost:') ||
-    origin.startsWith('http://127.0.0.1:') ||
-    origin.startsWith('https://localhost:') ||
-    origin.startsWith('https://127.0.0.1:') ||
-    origin === 'http://localhost' ||
-    origin === 'http://127.0.0.1';
-
-  if (origin && isAllowedOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-  }
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Private-Network', 'true');
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(isAllowedOrigin ? 204 : 403);
+  if (origin && req.method === 'OPTIONS') {
+    res.writeHead(403);
     res.end();
     return;
   }
@@ -155,8 +140,8 @@ const server = http.createServer((req, res) => {
     const sessionId = url.searchParams.get('sessionId') || '';
     const session = sseSessions.get(sessionId);
 
-    // Allow if session was authenticated during SSE handshake, or if request carries valid token
-    if (!session && !isAuthorized(req, url)) {
+    // Require BOTH an active SSE session AND a valid bearer token
+    if (!session || !isAuthorized(req, url)) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         error: 'UNAUTHORIZED',
@@ -181,10 +166,29 @@ const server = http.createServer((req, res) => {
 
 // ─── WebSocket Server (for Mountain SPA) ─────────────────────────────────────
 
+const ALLOWED_SPA_ORIGINS = new Set([
+  'https://nikhilsahani.com',
+  'https://h4r0015k.github.io',
+]);
+
+function isAllowedSpaOrigin(origin) {
+  if (!origin) return false;
+  if (ALLOWED_SPA_ORIGINS.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+}
+
 const wss = new WebSocketServer({ server, path: '/spa' });
 
 wss.on('connection', (ws, req) => {
-  // Only accept connections from loopback addresses
+  // Only accept connections from loopback addresses and allowed Mountain origins
   const remoteAddr = req.socket.remoteAddress || '';
   const isLoopback =
     remoteAddr === '127.0.0.1' ||
@@ -192,8 +196,9 @@ wss.on('connection', (ws, req) => {
     remoteAddr === '::ffff:127.0.0.1' ||
     remoteAddr === 'localhost' ||
     remoteAddr === '';
-  if (!isLoopback) {
-    ws.close(1008, 'Only localhost connections accepted');
+  const origin = req.headers['origin'];
+  if (!isLoopback || (origin && !isAllowedSpaOrigin(origin))) {
+    ws.close(1008, 'Unauthorized origin or non-loopback address');
     return;
   }
 
@@ -221,8 +226,15 @@ wss.on('connection', (ws, req) => {
 
       // SPA can register or rotate token dynamically
       if (msg.action === 'SET_TOKEN' && msg.token) {
+        const rotated = activeMcpToken && activeMcpToken !== msg.token;
         activeMcpToken = msg.token;
         console.log('[MCP] Active bearer token updated by Mountain SPA');
+        if (rotated) {
+          for (const [, session] of sseSessions) {
+            try { session.res.end(); } catch {}
+          }
+          sseSessions.clear();
+        }
         return;
       }
 
@@ -245,10 +257,12 @@ wss.on('connection', (ws, req) => {
       pending.resolve({ error: 'SPA_DISCONNECTED', unlocked: false });
     }
     pendingRequests.clear();
-    // Notify all SSE clients
+    // Notify and close all SSE clients so stale sessions cannot survive disconnect
     for (const [, session] of sseSessions) {
       session.write(`data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/message', params: { level: 'warning', data: 'Mountain vault disconnected' } })}\n\n`);
+      try { session.res.end(); } catch {}
     }
+    sseSessions.clear();
   });
 
   ws.on('error', () => {});
@@ -370,7 +384,7 @@ async function handleToolCall(send, id, params) {
     switch (toolName) {
       case 'vault_status': {
         if (!spaSocket || spaSocket.readyState !== 1) {
-          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Mountain is not connected. Open Mountain in your browser and enable the MCP bridge in Settings → Companion.' }] } });
+          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Mountain is not connected. Open Mountain in your browser and enable the MCP bridge in Settings → Extension.' }] } });
           break;
         }
         const resp = await querySpa({ action: 'CHECK_STATUS' });
@@ -390,7 +404,7 @@ async function handleToolCall(send, id, params) {
 
       case 'list_domains': {
         if (!spaSocket || spaSocket.readyState !== 1) {
-          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Mountain is not connected. Open Mountain in your browser and enable the MCP bridge in Settings → Companion.' }], isError: true } });
+          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Mountain is not connected. Open Mountain in your browser and enable the MCP bridge in Settings → Extension.' }], isError: true } });
           break;
         }
         const resp = await querySpa({ action: 'GET_ALL_ITEMS' });
@@ -414,7 +428,7 @@ async function handleToolCall(send, id, params) {
           break;
         }
         if (!spaSocket || spaSocket.readyState !== 1) {
-          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Mountain is not connected. Open Mountain in your browser and enable the MCP bridge in Settings → Companion.' }], isError: true } });
+          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Mountain is not connected. Open Mountain in your browser and enable the MCP bridge in Settings → Extension.' }], isError: true } });
           break;
         }
         const resp = await querySpa({ action: 'GET_CREDENTIAL', domain });
@@ -474,7 +488,7 @@ function querySpa(payload) {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function generateId() {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  return crypto.randomUUID();
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -483,12 +497,12 @@ server.listen(PORT, HOST, () => {
   console.log(`\n🏔  Mountain MCP Bridge v${SERVER_VERSION}`);
   console.log(`   Listening on http://${HOST}:${PORT}\n`);
   console.log('   Waiting for Mountain SPA to connect...');
-  console.log('   (Open Mountain in your browser and enable MCP in Settings → Companion)\n');
+  console.log('   (Open Mountain in your browser and enable MCP in Settings → Extension)\n');
   console.log('   Add to claude_desktop_config.json:');
   console.log('   {');
   console.log('     "mcpServers": {');
   console.log('       "mountain": {');
-  console.log(`         "url": "http://${HOST}:${PORT}/sse"`);
+  console.log(`         "url": "http://${HOST}:${PORT}/sse?token=mntn_your_bearer_token"`);
   console.log('       }');
   console.log('     }');
   console.log('   }\n');

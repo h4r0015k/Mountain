@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import "fake-indexeddb/auto"; // Polyfills global indexedDB for Node.js testing
 import { saveVaultSnapshot, loadVaultSnapshot, deleteVaultSnapshot } from "../src/storage/indexeddb.js";
 import { VaultSnapshot } from "../src/models/vault.js";

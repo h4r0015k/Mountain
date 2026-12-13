@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { parseCsvToGrid, parseCsvToTable } from '../src/import/csvParser.js';
+import { parseCsvToTable } from '../src/import/csvParser.js';
 import { parseImportFile } from '../src/import/index.js';
 import { executeVaultImport } from '../src/import/importer.js';
 import { deriveVaultKey, generateSalt } from '../src/crypto/kdf.js';

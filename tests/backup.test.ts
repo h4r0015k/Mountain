@@ -160,7 +160,7 @@ describe('Mountain Backup & Recovery Subsystem - Local File & Cryptographic Veri
         ...testSnapshot,
         quickUnlock: {
           salt: 'mock-pin-salt-12345678',
-          iterations: 100_000,
+          kdfIterations: 100_000,
           encryptedMnemonic: {
             iv: 'mock-iv',
             ciphertext: 'mock-ciphertext',

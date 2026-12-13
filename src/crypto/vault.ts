@@ -50,8 +50,8 @@ export async function encryptVaultRecord<T>(
   // 3. Encrypt via native hardware-accelerated WebCrypto AES-GCM
   const algorithmParams: AesGcmParams = {
     name: "AES-GCM",
-    iv: iv,
-    ...(additionalData ? { additionalData } : {}),
+    iv: iv as BufferSource,
+    ...(additionalData ? { additionalData: additionalData as BufferSource } : {}),
   };
 
   const ciphertextBuffer = await crypto.subtle.encrypt(
@@ -100,14 +100,14 @@ export async function decryptVaultRecord<T>(
   // Throws OperationError automatically if authentication tag verification fails
   const algorithmParams: AesGcmParams = {
     name: "AES-GCM",
-    iv: iv,
-    ...(additionalData ? { additionalData } : {}),
+    iv: iv as BufferSource,
+    ...(additionalData ? { additionalData: additionalData as BufferSource } : {}),
   };
 
   const decryptedBuffer = await crypto.subtle.decrypt(
     algorithmParams,
     key,
-    ciphertextBytes
+    ciphertextBytes as BufferSource
   );
 
   // 3. Parse UTF-8 bytes back to original JSON object

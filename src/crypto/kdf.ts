@@ -50,7 +50,7 @@ export async function deriveVaultKey(
   const key = await crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: salt,
+      salt: salt as BufferSource,
       iterations: iterations,
       hash: "SHA-256"
     },

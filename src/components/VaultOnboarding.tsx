@@ -4,7 +4,7 @@ import { deriveVaultKey, generateSalt } from '../crypto/kdf.js';
 import { bytesToBase64 } from '../crypto/base64.js';
 import { saveVaultSnapshot } from '../storage/indexeddb.js';
 import { VaultSnapshot } from '../models/vault.js';
-import { MountainIcon } from './ShowcaseDashboard.js';
+import { MountainIcon } from './MountainIcon.js';
 import {
   restoreVault,
   parseSnapshotFromJson,
@@ -227,6 +227,35 @@ export const VaultOnboarding: React.FC<Props> = ({
     if (file) handleLocalFile(file);
   };
 
+  const finalizeRestore = async (
+    restoredSnapshot: VaultSnapshot,
+    restoredKey: CryptoKey,
+    cleanWords: string
+  ) => {
+    const updatedSnapshot = { ...restoredSnapshot };
+    if (!updatedSnapshot.authCheck) {
+      updatedSnapshot.authCheck = await createAuthCheckPayload(restoredKey, updatedSnapshot.vaultId);
+    }
+
+    // If user sets a PIN during restore, configure a local quickUnlock envelope
+    if (pinPassword.trim()) {
+      const pinSalt = generateSalt(16);
+      const pinKeyBundle = await deriveVaultKey(pinPassword.trim(), pinSalt, 100_000);
+      const encryptedMnemonic = await encryptVaultRecord({ mnemonic: cleanWords }, pinKeyBundle.key);
+      updatedSnapshot.quickUnlock = {
+        salt: bytesToBase64(pinSalt),
+        kdfIterations: 100_000,
+        encryptedMnemonic,
+      };
+    }
+
+    await saveVaultSnapshot(updatedSnapshot);
+    try {
+      localStorage.setItem(`mountain_last_backup_${updatedSnapshot.vaultId}`, String(Date.now()));
+    } catch {}
+    onVaultReady(restoredKey, updatedSnapshot, cleanWords);
+  };
+
   const handleRestoreFromLocal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!localFileContent || !localSnapshot) {
@@ -249,28 +278,7 @@ export const VaultOnboarding: React.FC<Props> = ({
         mnemonic: cleanWords,
       });
 
-      const updatedSnapshot = { ...result.snapshot };
-      if (!updatedSnapshot.authCheck) {
-        updatedSnapshot.authCheck = await createAuthCheckPayload(result.key, updatedSnapshot.vaultId);
-      }
-
-      // If user sets a PIN during restore, configure a local quickUnlock envelope
-      if (pinPassword.trim()) {
-        const pinSalt = generateSalt(16);
-        const pinKeyBundle = await deriveVaultKey(pinPassword.trim(), pinSalt, 100_000);
-        const encryptedMnemonic = await encryptVaultRecord({ mnemonic: cleanWords }, pinKeyBundle.key);
-        updatedSnapshot.quickUnlock = {
-          salt: bytesToBase64(pinSalt),
-          kdfIterations: 100_000,
-          encryptedMnemonic,
-        };
-      }
-
-      await saveVaultSnapshot(updatedSnapshot);
-      try {
-        localStorage.setItem(`mountain_last_backup_${updatedSnapshot.vaultId}`, String(Date.now()));
-      } catch {}
-      onVaultReady(result.key, updatedSnapshot, cleanWords);
+      await finalizeRestore(result.snapshot, result.key, cleanWords);
     } catch (err: any) {
       if (err instanceof DecryptionValidationError) {
         setError(err.message);
@@ -346,28 +354,7 @@ export const VaultOnboarding: React.FC<Props> = ({
         accessToken: gdriveToken.trim(),
       });
 
-      const updatedSnapshot = { ...result.snapshot };
-      if (!updatedSnapshot.authCheck) {
-        updatedSnapshot.authCheck = await createAuthCheckPayload(result.key, updatedSnapshot.vaultId);
-      }
-
-      // If user sets a PIN during restore, configure a local quickUnlock envelope
-      if (pinPassword.trim()) {
-        const pinSalt = generateSalt(16);
-        const pinKeyBundle = await deriveVaultKey(pinPassword.trim(), pinSalt, 100_000);
-        const encryptedMnemonic = await encryptVaultRecord({ mnemonic: cleanWords }, pinKeyBundle.key);
-        updatedSnapshot.quickUnlock = {
-          salt: bytesToBase64(pinSalt),
-          kdfIterations: 100_000,
-          encryptedMnemonic,
-        };
-      }
-
-      await saveVaultSnapshot(updatedSnapshot);
-      try {
-        localStorage.setItem(`mountain_last_backup_${updatedSnapshot.vaultId}`, String(Date.now()));
-      } catch {}
-      onVaultReady(result.key, updatedSnapshot, cleanWords);
+      await finalizeRestore(result.snapshot, result.key, cleanWords);
     } catch (err: any) {
       if (err instanceof DecryptionValidationError) {
         setError(err.message);
@@ -853,7 +840,7 @@ export const VaultOnboarding: React.FC<Props> = ({
                     type="password"
                     value={pinPassword}
                     onChange={(e) => setPinPassword(e.target.value)}
-                    placeholder="Passphrase or PIN (if set during creation)"
+                    placeholder="Optional local quick-unlock PIN for this device"
                     className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 focus-ring rounded-xl text-xs text-zinc-100 placeholder-zinc-600 outline-none transition"
                   />
                 </div>
@@ -1106,7 +1093,7 @@ export const VaultOnboarding: React.FC<Props> = ({
                         type="password"
                         value={pinPassword}
                         onChange={(e) => setPinPassword(e.target.value)}
-                        placeholder="Passphrase or PIN (if configured)"
+                        placeholder="Optional local quick-unlock PIN for this device"
                         className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 focus-ring rounded-xl text-xs text-zinc-100 placeholder-zinc-600 outline-none transition"
                       />
                     </div>

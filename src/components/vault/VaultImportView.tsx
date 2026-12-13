@@ -21,15 +21,12 @@ import {
   Key,
   CreditCard,
   StickyNote,
-  Clock,
   Search,
   Eye,
   EyeOff,
   CheckSquare,
   Square,
   Info,
-  ExternalLink,
-  ChevronRight,
 } from 'lucide-react';
 
 interface Props {
@@ -316,7 +313,7 @@ export const VaultImportView: React.FC<Props> = ({
               className={`p-8 sm:p-10 border-2 border-dashed rounded-2xl text-center cursor-pointer transition flex flex-col items-center justify-center space-y-3.5 group ${
                 dragOver
                   ? 'border-emerald-500 bg-emerald-950/20'
-                  : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/40 hover:bg-zinc-900/70 shadow-xs'
+                  : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/40 hover:bg-zinc-900/70 shadow-sm'
               }`}
             >
               <input
@@ -364,7 +361,7 @@ export const VaultImportView: React.FC<Props> = ({
                       onClick={() => setActiveGuide(src)}
                       className={`py-1.5 px-3 rounded-lg text-xs font-medium transition ${
                         isSelected
-                          ? 'bg-zinc-800 text-white border border-zinc-700 shadow-xs'
+                          ? 'bg-zinc-800 text-white border border-zinc-700 shadow-sm'
                           : 'bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-zinc-800/60'
                       }`}
                     >
@@ -483,7 +480,7 @@ export const VaultImportView: React.FC<Props> = ({
                       onClick={() => setConflictStrategy(opt.id)}
                       className={`p-3 rounded-xl border text-left transition ${
                         conflictStrategy === opt.id
-                          ? 'border-emerald-500 bg-emerald-950/20 text-zinc-100 shadow-xs'
+                          ? 'border-emerald-500 bg-emerald-950/20 text-zinc-100 shadow-sm'
                           : 'border-zinc-800 bg-zinc-950/50 hover:bg-zinc-900 text-zinc-300'
                       }`}
                     >

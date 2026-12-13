@@ -1,13 +1,34 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { VaultSnapshot, VaultItem, LoginFields } from './models/vault.js';
 import { listVaultSnapshots, deleteVaultSnapshot, loadVaultSnapshot, saveVaultSnapshot } from './storage/indexeddb.js';
 import { decryptVaultRecord, encryptVaultRecord } from './crypto/vault.js';
 import { verifyVaultKey, createAuthCheckPayload } from './backup/index.js';
-import { VaultOnboarding } from './components/VaultOnboarding';
-import { VaultUnlock } from './components/VaultUnlock';
-import { VaultDashboard, DecryptedRecord } from './components/VaultDashboard';
-import { ShowcaseDashboard, MountainIcon } from './components/ShowcaseDashboard';
-import { useCompanionBridge } from './companion/useCompanionBridge.js';
+import type { DecryptedRecord } from './models/vault.js';
+import { MountainIcon } from './components/MountainIcon';
+import { useCompanionBridge, normalizeDomain } from './companion/useCompanionBridge.js';
+import { useMcpBridge } from './companion/useMcpBridge.js';
+
+const ShowcaseDashboard = lazy(() =>
+  import('./components/ShowcaseDashboard').then((m) => ({ default: m.ShowcaseDashboard }))
+);
+const VaultOnboarding = lazy(() =>
+  import('./components/VaultOnboarding').then((m) => ({ default: m.VaultOnboarding }))
+);
+const VaultUnlock = lazy(() =>
+  import('./components/VaultUnlock').then((m) => ({ default: m.VaultUnlock }))
+);
+const VaultDashboard = lazy(() =>
+  import('./components/VaultDashboard').then((m) => ({ default: m.VaultDashboard }))
+);
+
+const PageLoader: React.FC<{ label?: string }> = ({ label = 'Loading Mountain...' }) => (
+  <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center space-y-4 text-zinc-100">
+    <div className="p-4 bg-zinc-900 border border-zinc-800 text-zinc-300 rounded-2xl animate-pulse">
+      <MountainIcon className="w-10 h-10 text-zinc-200" />
+    </div>
+    <div className="text-sm font-medium text-zinc-400">{label}</div>
+  </div>
+);
 
 type VaultState = 'loading' | 'needs_setup' | 'locked' | 'unlocked';
 type ViewMode = 'showcase' | 'vault';
@@ -25,14 +46,7 @@ export const App: React.FC = () => {
       throw new Error('Vault is locked');
     }
 
-    let domain = '';
-    if (data.url) {
-      try {
-        domain = new URL(data.url).hostname.replace(/^www\./, '');
-      } catch {
-        domain = data.url;
-      }
-    }
+    const domain = normalizeDomain(data.url || '');
     const title = data.title || domain || 'Saved Login';
 
     const secretPayload: LoginFields = {
@@ -49,19 +63,16 @@ export const App: React.FC = () => {
       const inputUser = data.username.trim().toLowerCase();
       if (!recUser || recUser !== inputUser) return false;
 
-      let recDomain = '';
-      if (rec.secret?.url) {
-        try {
-          recDomain = new URL(rec.secret.url).hostname.replace(/^www\./, '');
-        } catch {
-          recDomain = rec.secret.url;
-        }
+      const recDomain = normalizeDomain(rec.secret?.url || '');
+      // When the stored record has an explicit URL/domain, match domain authoritatively
+      if (recDomain) {
+        return !!domain && recDomain === domain;
       }
-      return (
-        recDomain === domain ||
-        rec.item.title.toLowerCase().includes(domain.toLowerCase()) ||
-        domain.includes(rec.item.title.toLowerCase())
-      );
+
+      // Only fall back to title match if stored record has no domain and title is meaningful
+      const recTitle = (rec.item.title || '').trim().toLowerCase();
+      if (!domain || recTitle.length < 3) return false;
+      return recTitle === domain || recTitle.includes(domain);
     });
 
     let savedId: string;
@@ -114,11 +125,20 @@ export const App: React.FC = () => {
     return { success: true, id: savedId };
   };
 
+  const mcpNotifyRef = useRef<((msg: string) => void) | undefined>(undefined);
+
   // Activate companion extension bridge across all vault states
   const companion = useCompanionBridge({
     isUnlocked: vaultState === 'unlocked',
     items: decryptedItems,
     onSaveLogin: handleCompanionSaveLogin,
+  });
+
+  // Activate direct WebSocket MCP bridge (no window.postMessage surface)
+  const mcp = useMcpBridge({
+    isUnlocked: vaultState === 'unlocked',
+    items: decryptedItems,
+    onNotify: (msg) => mcpNotifyRef.current?.(msg),
   });
 
   // Check IndexedDB on mount
@@ -143,6 +163,15 @@ export const App: React.FC = () => {
   }, []);
 
   const handleVaultReady = async (key: CryptoKey, snapshot: VaultSnapshot) => {
+    // Ensure single-vault IndexedDB invariant so restored vaults are never shadowed by old snapshots on reload
+    try {
+      const existing = await listVaultSnapshots();
+      for (const old of existing) {
+        if (old.vaultId !== snapshot.vaultId) {
+          await deleteVaultSnapshot(old.vaultId);
+        }
+      }
+    } catch {}
     setActiveKey(key);
     setCurrentSnapshot(snapshot);
     await decryptAllItems(snapshot, key);
@@ -220,11 +249,13 @@ export const App: React.FC = () => {
   // If viewing showcase / landing dashboard
   if (viewMode === 'showcase') {
     return (
-      <ShowcaseDashboard
-        hasExistingVault={vaultState === 'locked' || vaultState === 'unlocked'}
-        vaultItemCount={currentSnapshot?.items.length || 0}
-        onLaunchVault={() => setViewMode('vault')}
-      />
+      <Suspense fallback={<PageLoader />}>
+        <ShowcaseDashboard
+          hasExistingVault={vaultState === 'locked' || vaultState === 'unlocked'}
+          vaultItemCount={currentSnapshot?.items.length || 0}
+          onLaunchVault={() => setViewMode('vault')}
+        />
+      </Suspense>
     );
   }
 
@@ -242,40 +273,48 @@ export const App: React.FC = () => {
 
       {vaultState === 'needs_setup' && (
         <div className="flex-1">
-          <VaultOnboarding
-            initialMode={onboardingInitialMode}
-            onVaultReady={handleVaultReady}
-            onCancel={currentSnapshot ? () => setVaultState('locked') : undefined}
-          />
+          <Suspense fallback={<PageLoader label="Opening Vault Setup..." />}>
+            <VaultOnboarding
+              initialMode={onboardingInitialMode}
+              onVaultReady={handleVaultReady}
+              onCancel={currentSnapshot ? () => setVaultState('locked') : undefined}
+            />
+          </Suspense>
         </div>
       )}
 
       {vaultState === 'locked' && currentSnapshot && (
         <div className="flex-1">
-          <VaultUnlock
-            snapshot={currentSnapshot}
-            onUnlocked={handleUnlocked}
-            onResetVault={handleResetVault}
-            onReturnToOverview={() => setViewMode('showcase')}
-            onRestoreBackup={() => {
-              setOnboardingInitialMode('restore');
-              setVaultState('needs_setup');
-            }}
-          />
+          <Suspense fallback={<PageLoader label="Preparing Unlock..." />}>
+            <VaultUnlock
+              snapshot={currentSnapshot}
+              onUnlocked={handleUnlocked}
+              onResetVault={handleResetVault}
+              onReturnToOverview={() => setViewMode('showcase')}
+              onRestoreBackup={() => {
+                setOnboardingInitialMode('restore');
+                setVaultState('needs_setup');
+              }}
+            />
+          </Suspense>
         </div>
       )}
 
       {vaultState === 'unlocked' && currentSnapshot && activeKey && (
         <div className="flex-1">
-          <VaultDashboard
-            snapshot={currentSnapshot}
-            activeKey={activeKey}
-            items={decryptedItems}
-            onLock={handleLock}
-            onRefreshItems={handleRefreshItems}
-            companion={companion}
-            onReturnToOverview={() => setViewMode('showcase')}
-          />
+          <Suspense fallback={<PageLoader label="Opening Encrypted Vault..." />}>
+            <VaultDashboard
+              snapshot={currentSnapshot}
+              activeKey={activeKey}
+              items={decryptedItems}
+              onLock={handleLock}
+              onRefreshItems={handleRefreshItems}
+              companion={companion}
+              mcp={mcp}
+              onRegisterMcpNotifier={(fn) => { mcpNotifyRef.current = fn; }}
+              onReturnToOverview={() => setViewMode('showcase')}
+            />
+          </Suspense>
         </div>
       )}
     </div>

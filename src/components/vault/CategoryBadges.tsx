@@ -3,19 +3,6 @@ import { VaultItemType } from '../../models/vault.js';
 import { Key, CreditCard, Terminal, FileText } from 'lucide-react';
 import { FaviconBadge } from './FaviconBadge.js';
 
-export const getTypeIcon = (type: VaultItemType, className = 'w-4 h-4 text-zinc-200') => {
-  switch (type) {
-    case 'LOGIN':
-      return <Key className={className} />;
-    case 'CARD':
-      return <CreditCard className={className} />;
-    case 'API_KEY':
-      return <Terminal className={className} />;
-    case 'SECURE_NOTE':
-      return <FileText className={className} />;
-  }
-};
-
 export const getTypeLabel = (type: VaultItemType): string => {
   switch (type) {
     case 'LOGIN':
@@ -77,25 +64,25 @@ export const RecordItemIconBadge: React.FC<{
   switch (type) {
     case 'CARD':
       return (
-        <div className={`${sizeClass} bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-xs`}>
+        <div className={`${sizeClass} bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-sm`}>
           <CreditCard className={`${iconClass} text-amber-400`} />
         </div>
       );
     case 'API_KEY':
       return (
-        <div className={`${sizeClass} bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center shrink-0 shadow-xs`}>
+        <div className={`${sizeClass} bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center shrink-0 shadow-sm`}>
           <Terminal className={`${iconClass} text-indigo-400`} />
         </div>
       );
     case 'SECURE_NOTE':
       return (
-        <div className={`${sizeClass} bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center shrink-0 shadow-xs`}>
+        <div className={`${sizeClass} bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center shrink-0 shadow-sm`}>
           <FileText className={`${iconClass} text-zinc-300`} />
         </div>
       );
     default:
       return (
-        <div className={`${sizeClass} bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center shrink-0 shadow-xs`}>
+        <div className={`${sizeClass} bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center shrink-0 shadow-sm`}>
           <Key className={`${iconClass} text-zinc-300`} />
         </div>
       );

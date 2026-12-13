@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { VaultSnapshot } from '../../models/vault.js';
 import { AutoLockTimeout } from '../../hooks/useAutoLock.js';
 import { CompanionBridgeHook } from '../../companion/useCompanionBridge.js';
+import { McpBridgeHook } from '../../companion/useMcpBridge.js';
 import {
   backupVault,
   triggerLocalDownload,
@@ -23,8 +24,6 @@ import {
   Check,
   Eye,
   ShieldCheck,
-  KeyRound,
-  Lock,
 } from 'lucide-react';
 
 export type SettingsTab = 'security' | 'privacy' | 'backup' | 'companion';
@@ -37,6 +36,7 @@ interface Props {
   allowFavicons: boolean;
   onToggleFavicons: (val: boolean) => void;
   companion?: CompanionBridgeHook;
+  mcp?: McpBridgeHook;
   onBack?: () => void;
   onShowToast: (msg: string) => void;
   onBackupSuccess?: (timestamp: number) => void;
@@ -50,6 +50,7 @@ export const VaultSettingsView: React.FC<Props> = ({
   allowFavicons,
   onToggleFavicons,
   companion,
+  mcp,
   onBack: _onBack,
   onShowToast,
   onBackupSuccess,
@@ -74,28 +75,13 @@ export const VaultSettingsView: React.FC<Props> = ({
 
   // Companion Tab State
   const [copiedPairingCode, setCopiedPairingCode] = useState(false);
-
-  // MCP Bridge State
-  const [mcpStatus, setMcpStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
-  const [mcpToken, setMcpToken] = useState<string>(() => {
-    try {
-      const stored = localStorage.getItem('mountain_mcp_auth_token');
-      if (stored && stored.startsWith('mntn_') && stored.length >= 20) return stored;
-      const bytes = new Uint8Array(16);
-      crypto.getRandomValues(bytes);
-      const created = 'mntn_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-      localStorage.setItem('mountain_mcp_auth_token', created);
-      return created;
-    } catch {
-      const bytes = new Uint8Array(16);
-      crypto.getRandomValues(bytes);
-      return 'mntn_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    }
-  });
   const [copiedMcpToken, setCopiedMcpToken] = useState(false);
-  const mcpWsRef = React.useRef<WebSocket | null>(null);
+
+  const mcpStatus = mcp?.status ?? 'disconnected';
+  const mcpToken = mcp?.token ?? '';
 
   const handleCopyMcpToken = async () => {
+    if (!mcpToken) return;
     try {
       await navigator.clipboard.writeText(mcpToken);
       setCopiedMcpToken(true);
@@ -105,96 +91,11 @@ export const VaultSettingsView: React.FC<Props> = ({
   };
 
   const handleRegenerateMcpToken = () => {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    const newToken = 'mntn_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    try {
-      localStorage.setItem('mountain_mcp_auth_token', newToken);
-    } catch {}
-    setMcpToken(newToken);
-    if (mcpWsRef.current?.readyState === WebSocket.OPEN) {
-      mcpWsRef.current.send(JSON.stringify({ action: 'SET_TOKEN', token: newToken }));
-    }
-    onShowToast('New MCP Token generated & rotated');
+    mcp?.regenerateToken();
   };
 
-  // Disconnect MCP when switching away from the companion tab
-  useEffect(() => {
-    if (activeTab !== 'companion' && mcpWsRef.current) {
-      mcpWsRef.current.close();
-      mcpWsRef.current = null;
-      setMcpStatus('disconnected');
-    }
-  }, [activeTab]);
-
-  // Cleanup WebSocket on unmount (when closing settings view)
-  useEffect(() => {
-    return () => {
-      if (mcpWsRef.current) {
-        mcpWsRef.current.close();
-        mcpWsRef.current = null;
-      }
-    };
-  }, []);
-
   const handleConnectMcp = () => {
-    // Disconnect if already connected
-    if (mcpWsRef.current) {
-      mcpWsRef.current.close();
-      mcpWsRef.current = null;
-      setMcpStatus('disconnected');
-      return;
-    }
-
-    setMcpStatus('connecting');
-
-    try {
-      const ws = new WebSocket(`ws://localhost:27182/spa?token=${encodeURIComponent(mcpToken)}`);
-
-      ws.addEventListener('open', () => {
-        setMcpStatus('connected');
-        ws.send(JSON.stringify({ action: 'SET_TOKEN', token: mcpToken }));
-        onShowToast('MCP bridge connected');
-      });
-
-      ws.addEventListener('message', (event) => {
-        try {
-          const msg = JSON.parse(event.data);
-          if (msg.source !== 'MOUNTAIN_MCP_BRIDGE') return;
-
-          // Dispatch to the SPA bridge handler
-          window.postMessage(msg, window.location.origin);
-
-          // One-shot listener: forward the SPA response back to the bridge
-          const handleResponse = (e: MessageEvent) => {
-            if (e.data?.source !== 'MOUNTAIN_SPA' || e.data?.requestId !== msg.requestId) return;
-            window.removeEventListener('message', handleResponse);
-            if (mcpWsRef.current?.readyState === WebSocket.OPEN) {
-              mcpWsRef.current.send(JSON.stringify(e.data));
-            }
-          };
-          window.addEventListener('message', handleResponse);
-          setTimeout(() => window.removeEventListener('message', handleResponse), 6000);
-        } catch {}
-      });
-
-      ws.addEventListener('close', () => {
-        setMcpStatus('disconnected');
-        mcpWsRef.current = null;
-      });
-
-      ws.addEventListener('error', () => {
-        setMcpStatus('disconnected');
-        onShowToast('Could not connect — is mountain-mcp running?');
-        mcpWsRef.current = null;
-        ws.close();
-      });
-
-      mcpWsRef.current = ws;
-    } catch {
-      setMcpStatus('disconnected');
-      onShowToast('Failed to connect to MCP bridge');
-    }
+    mcp?.toggle();
   };
 
   useEffect(() => {
@@ -342,7 +243,7 @@ export const VaultSettingsView: React.FC<Props> = ({
                   }}
                   className={`flex items-center space-x-2.5 px-3 py-2 rounded-lg text-xs font-medium transition shrink-0 md:shrink text-left ${
                     isActive
-                      ? 'bg-zinc-800 text-zinc-100 shadow-xs'
+                      ? 'bg-zinc-800 text-zinc-100 shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
                   }`}
                 >
@@ -554,7 +455,7 @@ export const VaultSettingsView: React.FC<Props> = ({
                   onClick={() => setBackupDestination('local')}
                   className={`flex items-center justify-center space-x-2 py-2 rounded-lg transition ${
                     backupDestination === 'local'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -567,7 +468,7 @@ export const VaultSettingsView: React.FC<Props> = ({
                   onClick={() => setBackupDestination('gdrive')}
                   className={`flex items-center justify-center space-x-2 py-2 rounded-lg transition ${
                     backupDestination === 'gdrive'
-                      ? 'bg-zinc-800 text-white shadow-xs'
+                      ? 'bg-zinc-800 text-white shadow-sm'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -638,7 +539,7 @@ export const VaultSettingsView: React.FC<Props> = ({
                   <button
                     type="submit"
                     disabled={isBackupProcessing || !backupMnemonic.trim()}
-                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-950 font-semibold rounded-lg text-xs transition shadow-xs flex items-center space-x-2"
+                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-950 font-semibold rounded-lg text-xs transition shadow-sm flex items-center space-x-2"
                   >
                     {isBackupProcessing ? (
                       <>
